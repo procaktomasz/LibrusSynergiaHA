@@ -35,6 +35,7 @@ import librus_apix.schedule  # noqa: F401
 import librus_apix.student_information  # noqa: F401
 import librus_apix.timetable  # noqa: F401
 from . import plan_lekcji  # noqa: F401
+from . import terminarz  # noqa: F401
 
 from .const import DOMAIN, is_exam_event
 from .sensor import LibrusDataUpdateCoordinator
@@ -1209,7 +1210,7 @@ class LibrusApiClient:
                     if not await self.async_authenticate():
                         return None
 
-                from librus_apix.schedule import get_schedule
+                from .terminarz import get_schedule
                 from datetime import date as _date
                 import calendar
 
@@ -1241,6 +1242,9 @@ class LibrusApiClient:
                                     "rodzaj": _rodzaj_zdarzenia(ev.title, ev.href),
                                     "przedmiot": _przedmiot_zdarzenia(ev.subject, ev.title),
                                     "godzina": ev.hour,
+                                    # Koniec wpisu i link do spotkania online (#64)
+                                    "godzina_do": getattr(ev, "hour_to", ""),
+                                    "link": getattr(ev, "link", ""),
                                     "numer_lekcji": ev.number,
                                     "szczegoly": szczegoly,
                                     "href": ev.href,

@@ -1338,7 +1338,11 @@ class LibrusTerminarzSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> Dict[str, Any]:
-        terminarz = (self.coordinator.data or {}).get("terminarz", [])
+        # Zawsze te same klucze - takze dla wpisow z cache sprzed #64
+        terminarz = [
+            {"godzina_do": "", "link": "", **z} if isinstance(z, dict) else z
+            for z in (self.coordinator.data or {}).get("terminarz", [])
+        ]
         typy: Dict[str, int] = {}
         for z in terminarz:
             t = z.get("tytul", "")
