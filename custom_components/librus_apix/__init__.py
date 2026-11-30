@@ -2002,9 +2002,14 @@ def _fetch_teacher_assignments(client, slowniki: dict) -> list | None:
     if resp.status_code == 401:
         _ensure_oauth(client, force_refresh=True)
         resp = client.get(api + "HomeWorkAssignments")
-    if resp.status_code == 403:
-        raise PermissionError("Brak dostępu do HomeWorkAssignments")
-    zadania = (resp.json() or {}).get("HomeWorkAssignments")
+    # 403 albo 401 takze po odswiezeniu tokenu (np. konto rodzica) = brak modulu
+    if resp.status_code in (401, 403):
+        raise PermissionError(f"Brak dostępu do HomeWorkAssignments (HTTP {resp.status_code})")
+    odpowiedz = resp.json() or {}
+    zadania = odpowiedz.get("HomeWorkAssignments")
+    kod_bledu = str(odpowiedz.get("Code") or "").lower()
+    if zadania is None and any(k in kod_bledu for k in ("access", "unauthorized", "forbidden", "deny")):
+        raise PermissionError(f"Brak dostępu do HomeWorkAssignments ({odpowiedz.get('Code')})")
     if zadania is None:
         _LOGGER.warning("Zadania od nauczycieli: brak pola 'HomeWorkAssignments'")
         return None

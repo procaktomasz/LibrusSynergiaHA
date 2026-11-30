@@ -216,3 +216,24 @@ def test_czujnik_pomija_stare_zadania():
     attrs = LibrusZadaniaNauczycielaSensor(coordinator, MagicMock(entry_id="e1")).extra_state_attributes
     assert [z["id"] for z in attrs["zadania"]] == [2, 3]
     assert (attrs["liczba_zadan"], attrs["liczba_wszystkich"]) == (2, 3)
+
+
+@pytest.mark.asyncio
+async def test_powtorne_401_jak_brak_dostepu(caplog):
+    """Konto rodzica: 401 także po odświeżeniu tokenu - pusta lista i przerwa na dobę,
+    bez ostrzeżenia w logu przy każdym odświeżeniu."""
+    lib = _lib({"HomeWorkAssignments": {"Status": "Error", "Code": "Unauthorized"}}, kod=401)
+    client = _client(lib)
+    with caplog.at_level("WARNING"):
+        assert await client.async_get_teacher_assignments() == []
+    assert client._modul_niedostepny("zadania_nauczyciela")
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+    lib.refresh_oauth.assert_called()  # najpierw próba z odświeżonym tokenem
+
+
+@pytest.mark.asyncio
+async def test_kod_bledu_dostepu_jak_brak_dostepu():
+    """Odpowiedź bez listy zadań z kodem błędu dostępu traktujemy jak 403."""
+    client = _client(_lib({"HomeWorkAssignments": {"Status": "Error", "Code": "AccessDeny"}}))
+    assert await client.async_get_teacher_assignments() == []
+    assert client._modul_niedostepny("zadania_nauczyciela")
