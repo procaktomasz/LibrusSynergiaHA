@@ -849,6 +849,11 @@ MIT License - patrz [LICENSE](LICENSE)
 
 ## 📝 Historia Zmian
 
+### v3.0.9
+- 🧮 **Średnie zgodne z Librusem (Issue #65)**: Gdy szkoła pokazuje średnie, czujniki średnich przedmiotów biorą je wprost z Librusa. Gdy ich nie pokazuje, średnia jest liczona jako ważona, bez ocen „0” i ocen z wagą 0, z uwzględnieniem ocen typu „+5” i „-5” (klasy 1–3). Nowy atrybut `zrodlo_sredniej` (`librus` albo `wyliczona`) pokazuje, skąd pochodzi wartość.
+- 🕘 **Terminarz z godzinami (Issue #64, #60)**: Wpisy z godzinami (np. spotkania online, nieobecności nauczycieli) mają poprawną godzinę początku w `godzina` i nowe pole `godzina_do` zamiast fałszywego numeru lekcji, przez który wydarzenie mogło trafić do niewłaściwej lekcji w planie. Przycisk „Dołącz” nie jest już przedmiotem, a adres spotkania online jest w nowym polu `link`.
+- 🧑‍🏫 **Zadania od nauczycieli (PR #66 – dzięki @morbiasz)**: Nowy czujnik `sensor.librus_[uczen]_zadania_od_nauczycieli` i zdarzenie `librus_apix_nowe_zadanie_od_nauczyciela` z zadaniami, które nauczyciele wysyłają na konto ucznia (temat, treść, termin, pliki). Na koncie rodzica czujnik jest pusty.
+
 ### v3.0.8
 - 🔀 **Przesunięte lekcje w planie (Issue #59, PR #61 – dzięki @gacek78)**: Gdy lekcje zamieniają się miejscami, plan pokazuje lekcję przeniesioną na daną godzinę, a nie przekreśloną, i nie oznacza jej jako odwołanej. Lekcja przeniesiona w inne miejsce bez zastępstwa pozostaje odwołana.
 - ✉️ **Akcja `get_message` z automatyzacji (Issue #63)**: Atrybut `wiadomosci` zawiera teraz odnośnik `href` każdej wiadomości, a akcja przyjmuje też numer wiadomości podany przez szablon jako liczbę.
