@@ -147,7 +147,7 @@ Integracja pozwala na zdefiniowanie własnych instrukcji (promptów) w opcjach k
 #### Dostępne znaczniki w Podsumowaniu Wiadomości:
 * `{dzisiejsza_data}` – Aktualna data (w formacie `RRRR-MM-DD`), ułatwiająca modelowi analizę aktualności i filtrowanie starszych wiadomości
 * `{imie}` – Imię ucznia
-* `{wiadomosci}` – Zestawienie statusu skrzynki, wiadomości nieodczytanych oraz odczytanych z pobraną treścią
+* `{wiadomosci}` – Zestawienie statusu skrzynki, wiadomości nieodczytanych oraz odczytanych z pobraną treścią; wiadomość, na którą rodzic już odpowiedział (temat w folderze „Wysłane”), ma dopisek „Status: ODPOWIEDZIANO przez rodzica”, żeby AI nie przypominało o sprawie już załatwionej
 
 ---
 
