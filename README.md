@@ -143,11 +143,13 @@ Integracja pozwala na zdefiniowanie własnych instrukcji (promptów) w opcjach k
 * `{sprawdziany}` – Zapowiedziane sprawdziany i kartkówki z terminarza na najbliższe 7 dni (obsługuje `{sprawdziany:DNI}`)
 * `{zadania}` – Zadania domowe z modułu zadań na najbliższe 7 dni (obsługuje `{zadania:DNI}`)
 * `{uwagi}` – Pozytywne i negatywne uwagi od nauczycieli z ostatnich 7 dni (obsługuje `{uwagi:DNI}`)
+* `{plan_jutro}` – Plan najbliższego dnia z lekcjami po dzisiejszym (w piątek – poniedziałek), z godzinami, salami i oznaczeniami odwołanych lekcji, zastępstw i zajęć dodatkowych
 
 #### Dostępne znaczniki w Podsumowaniu Wiadomości:
 * `{dzisiejsza_data}` – Aktualna data (w formacie `RRRR-MM-DD`), ułatwiająca modelowi analizę aktualności i filtrowanie starszych wiadomości
 * `{imie}` – Imię ucznia
 * `{wiadomosci}` – Zestawienie statusu skrzynki, wiadomości nieodczytanych oraz odczytanych z pobraną treścią
+* Wszystkie znaczniki z Podsumowania Tygodnia (np. `{plan_jutro}`, `{sprawdziany}`, `{zadania}`) – pozwalają w wieczornym podsumowaniu połączyć wiadomości z planem i zadaniami na następny dzień
 
 ---
 

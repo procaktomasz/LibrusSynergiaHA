@@ -276,8 +276,40 @@ def _format_absences(coordinator_data: dict, days: int = 7) -> str:
     return "\n".join(wyniki) if wyniki else "Brak spóźnień i nieobecności w wybranym okresie"
 
 
+def _format_plan_next(coordinator_data: dict) -> str:
+    """Plan najbliższego dnia z lekcjami po dzisiejszym (tag {plan_jutro})."""
+    from datetime import date
+    today = date.today()
+    for dzien in coordinator_data.get("plan_lekcji") or []:
+        d = _parse_date(dzien.get("data"))
+        lekcje = [l for l in (dzien.get("lekcje") or []) if l.get("godzina_od")]
+        if not d or d <= today or not lekcje:
+            continue
+        roznica = (d - today).days
+        kiedy = "jutro" if roznica == 1 else f"za {roznica} dni"
+        wiersze = [f"{dzien.get('dzien_tygodnia', '')} {d.isoformat()} ({kiedy}):"]
+        for l in sorted(lekcje, key=lambda x: x.get("godzina_od") or ""):
+            znaczniki = []
+            if l.get("odwolana"):
+                znaczniki.append("ODWOŁANA")
+            if l.get("zastepstwo"):
+                znaczniki.append("zastępstwo")
+            if l.get("dzd"):
+                znaczniki.append("zajęcia dodatkowe")
+            zdarzenie = (l.get("zdarzenie_opis") or l.get("zdarzenie") or "").replace("\n", " ").strip()
+            if zdarzenie:
+                znaczniki.append(zdarzenie)
+            sala = f", {l['sala']}" if l.get("sala") else ""
+            info = f" [{'; '.join(znaczniki)}]" if znaczniki else ""
+            wiersze.append(f"- {l.get('godzina_od')}-{l.get('godzina_do')} {l.get('przedmiot', '')}{sala}{info}")
+        return "\n".join(wiersze)
+    return "Brak lekcji w planie na najbliższe dni"
+
+
 def _substitute_prompt_tags(prompt: str, coordinator_data: dict, dzisiejsza_data: str, imie: str) -> str:
     """Podmień tagi dynamiczne w prompcie z obsługą parametrów dni {tag:X} (domyślnie 7 dni)."""
+    if "{plan_jutro}" in prompt:
+        prompt = prompt.replace("{plan_jutro}", _format_plan_next(coordinator_data))
     # 1. Tagi parametryczne
     prompt = re.sub(
         r"\{oceny(?::(\d+))?\}",
@@ -582,19 +614,17 @@ async def async_generate_messages_summary(hass: HomeAssistant, entry_id: str, co
     from datetime import date
     dzisiejsza_data = date.today().strftime("%Y-%m-%d")
 
+    # Prompt dzienny dostaje te same tagi co tygodniowy (w tym {plan_jutro});
+    # {wiadomosci} podstawiane na końcu, żeby treść wiadomości nie była skanowana pod tagi.
     prompt_parent = options.get("ai_prompt_messages_parent", DEFAULT_PROMPT_MESSAGES_PARENT)
-    prompt_parent = (
-        prompt_parent.replace("{dzisiejsza_data}", dzisiejsza_data)
-        .replace("{imie}", imie)
-        .replace("{wiadomosci}", dane_tekst)
-    )
-        
+    prompt_parent = _substitute_prompt_tags(
+        prompt_parent, coordinator_data, dzisiejsza_data, imie
+    ).replace("{wiadomosci}", dane_tekst)
+
     prompt_student = options.get("ai_prompt_messages_student", DEFAULT_PROMPT_MESSAGES_STUDENT)
-    prompt_student = (
-        prompt_student.replace("{dzisiejsza_data}", dzisiejsza_data)
-        .replace("{imie}", imie)
-        .replace("{wiadomosci}", dane_tekst)
-    )
+    prompt_student = _substitute_prompt_tags(
+        prompt_student, coordinator_data, dzisiejsza_data, imie
+    ).replace("{wiadomosci}", dane_tekst)
 
     # Złożony prompt do modelu
     prompt = f"""
