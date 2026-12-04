@@ -62,12 +62,13 @@
     const r0 = dzienRoboczy(0), r1 = dzienRoboczy(1), r2 = dzienRoboczy(2), r4 = dzienRoboczy(4), r7 = dzienRoboczy(7), r9 = dzienRoboczy(9);
 
     // Terminarz
-    const zd = (d, tytul, rodzaj, przedmiot, numer, opis, godzina) => ({
+    const zd = (d, tytul, rodzaj, przedmiot, numer, opis, godzina, godzinaDo) => ({
       data: ymd(d), tydzien: DNI[d.getDay()], tytul, rodzaj, przedmiot, godzina: godzina || "unknown",
+      godzina_do: godzinaDo || "", link: "",
       numer_lekcji: numer || "unknown", szczegoly: opis ? { Opis: opis } : {}, href: "", data_dodania: dzis,
     });
     const terminarz = [
-      zd(r1, "Nauczyciel: Kamińska Maria", "nieobecnosc_nauczyciela", "Kamińska Maria", "1"),
+      zd(r1, "Nauczyciel: Kamińska Maria", "nieobecnosc_nauczyciela", "Nieobecność:", "", "", "08:00", "09:35"),
       zd(r2, "Sprawdzian", "sprawdzian", "matematyka", "2", "Ułamki zwykłe i dziesiętne, działania na ułamkach"),
       zd(r4, "Kartkówka", "kartkowka", "biologia", "2", "Budowa komórki roślinnej"),
       zd(dzienRoboczy(6), "Wycieczka do Muzeum Narodowego", "wydarzenie", "Wycieczka do Muzeum Narodowego", "", "", "09:00"),

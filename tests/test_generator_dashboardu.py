@@ -164,3 +164,19 @@ def test_szablony_bez_danych_osobowych():
     # Identyfikatory encji i ID uzytkownikow HA tylko jako tokeny
     assert not re.search(r"\b(sensor|binary_sensor|todo|calendar|button)\.[a-z0-9_]*librus_", tekst)
     assert '"visible"' not in tekst
+
+
+def test_zmiany_pokazuja_nazwisko_i_godziny_nieobecnego_nauczyciela(tmp_path):
+    """Karta "Zastępstwa i odwołane": przy nieobecności nauczyciela Librus podaje
+    w `przedmiot` tylko "Nieobecność:" - nazwisko jest w `tytul`, godziny w
+    `godzina`/`godzina_do` (od 3.0.9)."""
+    skrypt = tmp_path / "podglad.js"
+    skrypt.write_text(PODGLAD, encoding="utf-8")
+    wynik = json.loads(subprocess.run(
+        ["node", str(skrypt), str(DOCS)], capture_output=True, text=True, encoding="utf-8", check=True,
+    ).stdout)
+    html = next(k["html"] for k in wynik["karty"] if k["id"] == "zmiany")
+    assert "Kamińska Maria" in html
+    assert "08:00–09:35" in html
+    assert "Nieobecność:" not in html
+    assert "Nauczyciel: Kamińska" not in html
