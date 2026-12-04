@@ -191,6 +191,43 @@ def _set_oauth_cookie(jar, oauth_val: str) -> None:
         _LOGGER.debug("Błąd ustawiania ciasteczka oauth_token: %s", set_ex)
 
 
+# Odpowiedzi rodzica z folderu „Wysłane” – tylko do analizy AI.
+# Celowo GET (nie librus_apix.messages.get_sent, który robi POST na adres używany
+# też do wysyłania wiadomości) i tylko pierwsza strona listy, bez treści.
+_PREFIKS_ODP = re.compile(r"^\s*((re|odp|fwd|fw|pd)\s*:\s*)+", re.IGNORECASE)
+
+
+def _temat_bez_prefiksow(temat: str) -> str:
+    t = _PREFIKS_ODP.sub("", temat or "")
+    t = re.sub(r"\s+", " ", t).strip().rstrip(".").strip().lower()
+    return t
+
+
+def _pobierz_wyslane(client) -> list:
+    from bs4 import BeautifulSoup
+    from librus_apix.helpers import no_access_check
+    from librus_apix.messages import parse_sent
+
+    resp = client.get(client.SEND_MESSAGE_URL)
+    return parse_sent(no_access_check(BeautifulSoup(resp.text, "lxml")))
+
+
+def _oznacz_odpowiedziane(odebrane: list, wyslane: list) -> None:
+    """Dopisz do odebranych pole 'odpowiedziano' (data pierwszej późniejszej odpowiedzi)."""
+    tematy = [(_temat_bez_prefiksow(s.title), (s.date or "").strip()) for s in wyslane]
+    for m in odebrane:
+        t = _temat_bez_prefiksow(m.get("title", ""))
+        data = (m.get("date") or "").strip()
+        if len(t) < 5:
+            continue
+        pasujace = [
+            d for st, d in tematy
+            if d > data and len(st) >= 5 and (st == t or st.startswith(t) or t.startswith(st))
+        ]
+        if pasujace:
+            m["odpowiedziano"] = min(pasujace)
+
+
 def _ensure_oauth(client, force_refresh: bool = False) -> str | None:
     """Zapewnij token OAuth bez nadmiarowych zapytań ani konfliktów ciasteczek."""
     oauth = _get_oauth_token(client)
@@ -1137,6 +1174,14 @@ class LibrusApiClient:
 
                 if missing_content_hrefs and self.hass:
                     self._start_background_message_fetcher(missing_content_hrefs)
+
+                # Oznacz wiadomości, na które rodzic już odpowiedział (tylko dla AI;
+                # pole 'odpowiedziano' nie jest wystawiane w atrybutach sensora).
+                try:
+                    wyslane = await loop.run_in_executor(None, _pobierz_wyslane, client)
+                    _oznacz_odpowiedziane(result, wyslane)
+                except Exception as sent_ex:
+                    _LOGGER.debug("Wysłane: nie udało się pobrać listy: %s", sent_ex)
 
                 return result
 

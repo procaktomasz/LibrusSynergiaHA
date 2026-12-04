@@ -566,6 +566,15 @@ Format odpowiedzi:
             {"rodzic": f"Błąd AI: {ex}", "uczen": f"Błąd AI: {ex}"},
         )
 
+def _opis_wiadomosci_dla_ai(m: dict, date_str: str, author: str, title: str, content: str) -> str:
+    """Opis jednej wiadomości dla AI, ze statusem odpowiedzi rodzica, jeśli jest."""
+    info = f"- [Data: {date_str}] Od: {author} | Temat: {title}\n  Treść:\n  {content}"
+    # Rodzic już odpowiedział (wykryte w folderze „Wysłane”)
+    if m.get("odpowiedziano"):
+        info += f"\n  Status: ODPOWIEDZIANO przez rodzica {m['odpowiedziano']} – sprawa prawdopodobnie załatwiona"
+    return info
+
+
 async def async_generate_messages_summary(hass: HomeAssistant, entry_id: str, coordinator_data: dict, agent_id: str, options: dict = None):
     """Generate Daily Messages AI Summary."""
     options = options or {}
@@ -592,7 +601,7 @@ async def async_generate_messages_summary(hass: HomeAssistant, entry_id: str, co
         author = m.get("author", "")
         content = m.get("content") or "Brak pobranej treści"
         
-        info = f"- [Data: {date_str}] Od: {author} | Temat: {title}\n  Treść:\n  {content}"
+        info = _opis_wiadomosci_dla_ai(m, date_str, author, title, content)
         
         if m.get("unread"):
             nieprzeczytane.append(info)
