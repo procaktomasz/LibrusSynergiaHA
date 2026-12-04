@@ -851,6 +851,11 @@ MIT License - patrz [LICENSE](LICENSE)
 
 ## 📝 Historia Zmian
 
+### v3.0.10
+- 🤖 **Plan na jutro w podsumowaniach AI (PR #67 – dzięki @nakatomi845)**: Nowy znacznik `{plan_jutro}` z planem najbliższego dnia szkolnego (godziny, sale, odwołania, zastępstwa). Podsumowanie wiadomości obsługuje teraz wszystkie znaczniki z podsumowania tygodnia, np. `{sprawdziany}` i `{zadania}`.
+- ✅ **Wiadomości z odpowiedzią rodzica (PR #68 – dzięki @nakatomi845)**: Przy włączonym podsumowaniu AI integracja sprawdza folder „Wysłane” i oznacza wiadomości, na które rodzic już odpowiedział, żeby AI nie przypominało o sprawach załatwionych.
+- 👤 **Nieobecni nauczyciele w generatorze panelu**: Karta „Zastępstwa i odwołane” pokazuje nazwisko nieobecnego nauczyciela i godziny nieobecności zamiast samego „Nieobecność:”. Kto ma już kartę na panelu, może ją wygenerować ponownie w kreatorze.
+
 ### v3.0.9
 - 🧮 **Średnie zgodne z Librusem (Issue #65)**: Gdy szkoła pokazuje średnie, czujniki średnich przedmiotów biorą je wprost z Librusa. Gdy ich nie pokazuje, średnia jest liczona jako ważona, bez ocen „0” i ocen z wagą 0, z uwzględnieniem ocen typu „+5” i „-5” (klasy 1–3). Nowy atrybut `zrodlo_sredniej` (`librus` albo `wyliczona`) pokazuje, skąd pochodzi wartość.
 - 🕘 **Terminarz z godzinami (Issue #64, #60)**: Wpisy z godzinami (np. spotkania online, nieobecności nauczycieli) mają poprawną godzinę początku w `godzina` i nowe pole `godzina_do` zamiast fałszywego numeru lekcji, przez który wydarzenie mogło trafić do niewłaściwej lekcji w planie. Przycisk „Dołącz” nie jest już przedmiotem, a adres spotkania online jest w nowym polu `link`.
