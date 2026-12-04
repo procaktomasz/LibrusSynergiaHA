@@ -34,3 +34,31 @@ def test_opis_wiadomosci_ze_statusem():
     assert "Temat: Wycieczka" in opis
     assert "Status: ODPOWIEDZIANO przez rodzica 2026-11-20 18:30:00" in opis
     assert "Status:" not in _opis_wiadomosci_dla_ai({}, "2026-11-20", "Wychowawca", "Wycieczka", "Treść")
+
+
+async def _pobierz_wiadomosci(opcje):
+    from unittest.mock import MagicMock, patch
+
+    from custom_components.librus_apix import LibrusApiClient
+
+    client = LibrusApiClient("user", "pass", opcje)
+    client._client = MagicMock()
+    client._token = "token"
+    odebrana = SimpleNamespace(author="Wychowawca", title="Wycieczka do muzeum", date="2026-11-20 10:00:00",
+                               href="/wiadomosci/1/5/1", unread=True, has_attachment=False)
+    wyslana = SimpleNamespace(title="Re: Wycieczka do muzeum", date="2026-11-20 18:30:00")
+    with patch("librus_apix.messages.get_received", MagicMock(return_value=[odebrana])), \
+            patch("custom_components.librus_apix._pobierz_wyslane", MagicMock(return_value=[wyslana])) as wyslane:
+        wynik = await client.async_get_messages(count=1)
+    return wynik, wyslane
+
+
+async def test_wyslane_pobierane_tylko_z_podsumowaniem_ai():
+    """Folder "Wysłane" służy tylko AI - bez włączonego podsumowania nie ma dodatkowego zapytania."""
+    wynik, wyslane = await _pobierz_wiadomosci({})
+    wyslane.assert_not_called()
+    assert "odpowiedziano" not in wynik[0]
+
+    wynik, wyslane = await _pobierz_wiadomosci({"ai_summary_enabled": True})
+    wyslane.assert_called_once()
+    assert wynik[0]["odpowiedziano"] == "2026-11-20 18:30:00"

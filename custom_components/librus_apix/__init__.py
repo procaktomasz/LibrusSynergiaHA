@@ -1177,11 +1177,13 @@ class LibrusApiClient:
 
                 # Oznacz wiadomości, na które rodzic już odpowiedział (tylko dla AI;
                 # pole 'odpowiedziano' nie jest wystawiane w atrybutach sensora).
-                try:
-                    wyslane = await loop.run_in_executor(None, _pobierz_wyslane, client)
-                    _oznacz_odpowiedziane(result, wyslane)
-                except Exception as sent_ex:
-                    _LOGGER.debug("Wysłane: nie udało się pobrać listy: %s", sent_ex)
+                # Bez podsumowania AI nie pytamy Librusa o folder "Wysłane".
+                if self.options.get("ai_summary_enabled", False):
+                    try:
+                        wyslane = await loop.run_in_executor(None, _pobierz_wyslane, client)
+                        _oznacz_odpowiedziane(result, wyslane)
+                    except Exception as sent_ex:
+                        _LOGGER.debug("Wysłane: nie udało się pobrać listy: %s", sent_ex)
 
                 return result
 

@@ -8,7 +8,7 @@ from custom_components.librus_apix.__init__ import (
     _szczegoly_zdarzenia,
 )
 from custom_components.librus_apix.sensor import LibrusDataUpdateCoordinator
-from tests.test_plan_fuzja import _klient_planu, _lekcja
+from test_plan_fuzja import _klient_planu, _lekcja
 
 
 def test_wpis_bez_opisu_nie_ma_unknown():
