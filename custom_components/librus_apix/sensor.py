@@ -440,12 +440,17 @@ class LibrusDataUpdateCoordinator(DataUpdateCoordinator):
         Flaga "Licz do sredniej" dziala tylko w przedmiocie, w ktorym choc jedna
         ocena ma "tak" (#55, #58): czesc szkol oznacza "nie" zwykle oceny (np. klasy
         1-3) - wtedy wszystkie oceny przedmiotu sa liczone i widoczne.
+
+        Ocena poprawiona (pierwsza w nawiasie [ocena, poprawa] w Librusie) nie
+        liczy sie nigdy, niezaleznie od flagi.
         """
         pokazuj = bool(self.client.options.get(CONF_POKAZUJ_NIELICZONE, False))
         z_flaga = {g.get("subject") for g in wszystkie if g.get("flaga_sredniej") == "tak"}
         widoczne = []
         for g in wszystkie:
             liczona = g.get("subject") not in z_flaga or g.get("liczona", True) is not False
+            if g.get("poprawiona"):
+                liczona = False
             if liczona or pokazuj:
                 widoczne.append(dict(g, liczona=liczona))
         oceny_wg_przedmiotu: Dict[str, List[Dict]] = {}

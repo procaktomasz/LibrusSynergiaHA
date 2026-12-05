@@ -271,6 +271,26 @@ def _opis_oceny(desc: str) -> str:
     return " · ".join(x for x in opis if x)
 
 
+def _oceny_poprawione(soup) -> set:
+    """Odnosniki ocen poprawionych ze strony ocen Librusa.
+
+    Librus pokazuje poprawe jako grupe w nawiasie: [ocena pierwotna, poprawa].
+    Ostatnia ocena w nawiasie jest aktualna, wczesniejsze zostaly poprawione
+    i nie licza sie do sredniej - takze z flaga "Licz do sredniej: tak".
+    """
+    poprawione = set()
+    for grupa in soup.find_all("span"):
+        oceny = grupa.find_all("span", class_="grade-box", recursive=False)
+        if len(oceny) < 2 or "[" not in grupa.get_text():
+            continue
+        for box in oceny[:-1]:
+            a = box.find("a")
+            href = a.attrs.get("href", "") if a is not None else ""
+            if href:
+                poprawione.add(href)
+    return poprawione
+
+
 def _srednie_z_librusa(srednie, semestr: int) -> Dict[str, float]:
     """Srednie przedmiotow z tabeli ocen Librusa dla danego semestru (#65).
 
@@ -938,10 +958,15 @@ class LibrusApiClient:
                     except Exception as beh_ex:
                         _LOGGER.debug("Nie udało się odczytać zachowania: %s", beh_ex)
                         behavior_data = None
-                    return num_grades, avg_grades, desc_grades, point_grades, behavior_data
+                    try:
+                        poprawione = _oceny_poprawione(soup)
+                    except Exception as pop_ex:
+                        _LOGGER.debug("Nie udało się odczytać ocen poprawionych: %s", pop_ex)
+                        poprawione = set()
+                    return num_grades, avg_grades, desc_grades, point_grades, behavior_data, poprawione
 
                 loop = asyncio.get_running_loop()
-                numeric_grades, average_grades, descriptive_grades, point_grades, behavior_data = await loop.run_in_executor(
+                numeric_grades, average_grades, descriptive_grades, point_grades, behavior_data, poprawione = await loop.run_in_executor(
                     None, _fetch_grades_data
                 )
                 self._behavior_data = behavior_data
@@ -991,6 +1016,8 @@ class LibrusApiClient:
                                 'flaga_sredniej': _flaga_sredniej(getattr(grade, 'desc', '')),
                                 'waga': getattr(grade, 'weight', None),
                                 'poprawa_oceny': _poprawa_z_opisu(getattr(grade, 'desc', '')),
+                                # Ocena pierwotna z nawiasu [ocena, poprawa] - nie liczy sie
+                                'poprawiona': bool(getattr(grade, 'href', '')) and grade.href in poprawione,
                             })
 
                 # Process descriptive grades (only current semester, many are actually numeric)
@@ -1058,6 +1085,7 @@ class LibrusApiClient:
                                     'flaga_sredniej': _flaga_sredniej(desc_text),
                                     'waga': getattr(desc_grade, 'weight', None),
                                     'poprawa_oceny': _poprawa_z_opisu(desc_text),
+                                    'poprawiona': bool(getattr(desc_grade, 'href', '')) and desc_grade.href in poprawione,
                                 })
 
                 # Oceny punktowe pobrane z tego samego żądania. Biblioteka potrafi
