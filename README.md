@@ -851,6 +851,9 @@ MIT License - patrz [LICENSE](LICENSE)
 
 ## 📝 Historia Zmian
 
+### v3.0.11
+- ✏️ **Poprawione oceny poza średnią**: Gdy ocena została poprawiona (w Librusie para w nawiasie, np. `[1 4+]`), ocena pierwotna nie liczy się już do średniej, nawet jeśli ma „Licz do średniej: tak”. Domyślnie jest ukryta, a przy włączonej opcji „Pokazuj oceny niewliczane do średniej” widoczna z oznaczeniem `*` (np. `1*, 4+`).
+
 ### v3.0.10
 - 🤖 **Plan na jutro w podsumowaniach AI (PR #67 – dzięki @nakatomi845)**: Nowy znacznik `{plan_jutro}` z planem najbliższego dnia szkolnego (godziny, sale, odwołania, zastępstwa). Podsumowanie wiadomości obsługuje teraz wszystkie znaczniki z podsumowania tygodnia, np. `{sprawdziany}` i `{zadania}`.
 - ✅ **Wiadomości z odpowiedzią rodzica (PR #68 – dzięki @nakatomi845)**: Przy włączonym podsumowaniu AI integracja sprawdza folder „Wysłane” i oznacza wiadomości, na które rodzic już odpowiedział, żeby AI nie przypominało o sprawach załatwionych.
