@@ -16,3 +16,33 @@ get_message:
         entity:
           domain: sensor
 
+
+download_attachment:
+  name: Pobierz załącznik wiadomości
+  description: Zapisuje załącznik wiadomości do katalogu na dysku Home Assistant. Identyfikatory znajdziesz w odpowiedzi usługi get_message (pole attachments). Katalog musi być na liście allowlist_external_dirs.
+  fields:
+    message_id:
+      name: Identyfikator wiadomości
+      description: Numer wiadomości (pole id_wiadomosci z attachments, to samo co href wiadomości).
+      required: true
+      selector:
+        text:
+    attachment_id:
+      name: Identyfikator załącznika
+      description: Pole id z listy attachments.
+      required: true
+      selector:
+        text:
+    directory:
+      name: Katalog docelowy
+      description: Np. /media/librus (musi być dozwolony w allowlist_external_dirs).
+      required: true
+      selector:
+        text:
+    entity_id:
+      name: Czujnik wiadomości (opcjonalnie)
+      description: Czujnik wiadomości ucznia, z którego konta ma zostać pobrany załącznik (przy wielu uczniach).
+      required: false
+      selector:
+        entity:
+          domain: sensor

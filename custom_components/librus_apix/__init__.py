@@ -2207,13 +2207,23 @@ async def async_setup(hass: HomeAssistant, config: Dict[str, Any]) -> bool:
             content_str = msg_data.content if hasattr(msg_data, 'content') else str(msg_data)
             _LOGGER.info("Pobrano wiadomosc z %s", url)
 
+            # Lista zalacznikow (#69); blad parsowania nie psuje odczytu tresci
+            zalaczniki = []
+            try:
+                from .zalaczniki import fetch_message_attachments
+                async with lock:
+                    zalaczniki = await loop.run_in_executor(
+                        None, fetch_message_attachments, client._client, url)
+            except Exception as att_ex:
+                _LOGGER.debug("Nie udalo sie odczytac zalacznikow %s: %s", url, att_ex)
+
             # Fire event to let user know message was read
             hass.bus.async_fire(
                 f"{DOMAIN}_message_read",
                 {"url": url, "content": content_str}
             )
 
-            return {"content": content_str}
+            return {"content": content_str, "attachments": zalaczniki}
         except Exception as ex:
             _LOGGER.error("Blad pobierania wiadomosci %s: %s", url, ex)
             return {"content": None, "error": str(ex)}
@@ -2222,6 +2232,69 @@ async def async_setup(hass: HomeAssistant, config: Dict[str, Any]) -> bool:
         DOMAIN,
         "get_message",
         handle_get_message,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+
+    def _find_client(entity_id, message_id):
+        """Klient Librus wskazany przez entity_id lub dopasowany po id wiadomosci."""
+        if entity_id:
+            try:
+                from homeassistant.helpers import entity_registry as er
+                reg_entry = er.async_get(hass).async_get(entity_id)
+                candidate = hass.data.get(DOMAIN, {}).get(getattr(reg_entry, "config_entry_id", None))
+                if _is_librus_client(candidate):
+                    return candidate
+            except Exception as ex:
+                _LOGGER.debug("Nie udalo sie dopasowac klienta po entity_id %s: %s", entity_id, ex)
+        klienci = [c for c in hass.data.get(DOMAIN, {}).values() if _is_librus_client(c)]
+        for c in klienci:
+            coord = getattr(c, "coordinator", None)
+            msgs = (getattr(coord, "data", None) or {}).get("wiadomosci", [])
+            if message_id in getattr(c, "_message_cache", {}) or any(
+                isinstance(m, dict) and str(m.get("href") or "") == message_id for m in msgs
+            ):
+                return c
+        return klienci[0] if klienci else None
+
+    async def handle_download_attachment(call):
+        """Pobiera zalacznik wiadomosci do katalogu na dysku HA (#69)."""
+        import asyncio
+        from contextlib import nullcontext
+
+        from .zalaczniki import download_attachment
+
+        message_id = str(call.data.get("message_id") or "").strip()
+        attachment_id = str(call.data.get("attachment_id") or "").strip()
+        katalog = str(call.data.get("directory") or "").strip()
+        if not (message_id.isdigit() and attachment_id.isdigit()):
+            return {"path": None, "error": "Nieprawidlowy message_id lub attachment_id"}
+        if not katalog or not hass.config.is_allowed_path(katalog):
+            return {"path": None, "error": (
+                f"Katalog {katalog or '(brak)'} nie jest dozwolony - dodaj go do "
+                "allowlist_external_dirs w configuration.yaml")}
+
+        client = _find_client(call.data.get("entity_id"), message_id)
+        if not client:
+            return {"path": None, "error": "Brak skonfigurowanego klienta Librus"}
+        if not client._client or not client._token:
+            if not await client.async_authenticate():
+                return {"path": None, "error": "Nie udalo sie uwierzytelnic klienta"}
+        try:
+            loop = asyncio.get_running_loop()
+            lock = getattr(client, "_session_lock", None) or nullcontext()
+            async with lock:
+                wynik = await loop.run_in_executor(
+                    None, download_attachment, client._client, message_id, attachment_id, katalog)
+            _LOGGER.info("Pobrano zalacznik %s wiadomosci %s", attachment_id, message_id)
+            return {"path": wynik["sciezka"], "name": wynik["nazwa"], "size": wynik["rozmiar"]}
+        except Exception as ex:
+            _LOGGER.error("Blad pobierania zalacznika %s/%s: %s", message_id, attachment_id, ex)
+            return {"path": None, "error": str(ex)}
+
+    hass.services.async_register(
+        DOMAIN,
+        "download_attachment",
+        handle_download_attachment,
         supports_response=SupportsResponse.OPTIONAL,
     )
 
