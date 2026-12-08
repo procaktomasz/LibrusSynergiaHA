@@ -727,7 +727,8 @@ automation:
 
 #### 📅 Powiadomienie o nowym wpisie w terminarzu (sprawdzian / wydarzenie)
 Zdarzenie: `librus_apix_nowe_zdarzenie`  
-Dostępne dane: `uczen`, `data`, `tytul`, `przedmiot`, `godzina`
+Dostępne dane: `uczen`, `data`, `tytul`, `przedmiot`, `godzina`, `rodzaj` (`sprawdzian`, `kartkowka`, `zastepstwo`, `przesuniecie`, `odwolanie`, `nieobecnosc_nauczyciela`, `dzien_wolny`, `wydarzenie`), `sprawdzian` (`true` dla sprawdzianu, kartkówki lub klasówki), `numer_lekcji`, `nauczyciel`, `opis` (zakres materiału), `href`  
+Powiadomienie tylko o sprawdzianach: dodaj warunek `{{ trigger.event.data.sprawdzian }}`.
 
 ```yaml
 automation:
@@ -880,6 +881,9 @@ MIT License - patrz [LICENSE](LICENSE)
 ---
 
 ## 📝 Historia Zmian
+
+### v3.0.13
+- 📝 **Szczegóły w zdarzeniu nowego wpisu terminarza**: Zdarzenie `librus_apix_nowe_zdarzenie` zawiera teraz pola `rodzaj`, `sprawdzian`, `numer_lekcji`, `nauczyciel`, `opis` i `href`. Automatyzacja może powiadamiać tylko o sprawdzianach i kartkówkach (warunek `{{ trigger.event.data.sprawdzian }}`), pomijając dni wolne i nieobecności nauczycieli. Dotychczasowe pola są bez zmian.
 
 ### v3.0.12
 - 📎 **Załączniki wiadomości (PR #70 – dzięki @morbiasz)**: Usługa `get_message` zwraca listę załączników (`attachments`), a nowa usługa `librus_apix.download_attachment` zapisuje wybrany załącznik w katalogu na dysku Home Assistanta (np. do wysłania e-mailem). Katalog musi być dodany do `allowlist_external_dirs`. Istniejące pliki nie są nadpisywane.
