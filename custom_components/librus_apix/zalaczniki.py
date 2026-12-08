@@ -7,12 +7,15 @@ otworz_w_nowym_oknie("/wiadomosci/pobierz_zalacznik/<id_wiadomosci>/<id_zalaczni
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from email.message import Message as _Mail
 from typing import Any
 
 from bs4 import BeautifulSoup
+
+_LOGGER = logging.getLogger(__name__)
 
 _RE_POBIERZ = re.compile(r"/wiadomosci/pobierz_zalacznik/(\d+)/(\d+)")
 POBIERZ_PATH = "/wiadomosci/pobierz_zalacznik/{msg}/{att}"
@@ -99,7 +102,34 @@ def download_attachment(
         fallback=f"zalacznik_{id_zalacznika}",
     )
     os.makedirs(katalog, exist_ok=True)
+    sciezka = _wolna_sciezka(katalog, nazwa, tresc)
+    if not os.path.exists(sciezka):
+        with open(sciezka, "wb") as f:
+            f.write(tresc)
+    return {"sciezka": sciezka, "nazwa": os.path.basename(sciezka), "rozmiar": len(tresc)}
+
+
+def _ta_sama_tresc(sciezka: str, tresc: bytes) -> bool:
+    """Czy istniejacy plik ma dokladnie te sama zawartosc."""
+    try:
+        if os.path.getsize(sciezka) != len(tresc):
+            return False
+        with open(sciezka, "rb") as f:
+            return f.read() == tresc
+    except OSError as ex:
+        _LOGGER.debug("Nie udalo sie porownac pliku %s: %s", sciezka, ex)
+        return False
+
+
+def _wolna_sciezka(katalog: str, nazwa: str, tresc: bytes) -> str:
+    """Sciezka, ktora nie nadpisze innego pliku: nazwa, nazwa_1, nazwa_2...
+    Plik o identycznej tresci jest uzywany ponownie (bez kopii)."""
+    rdzen, rozszerzenie = os.path.splitext(nazwa)
     sciezka = os.path.join(katalog, nazwa)
-    with open(sciezka, "wb") as f:
-        f.write(tresc)
-    return {"sciezka": sciezka, "nazwa": nazwa, "rozmiar": len(tresc)}
+    numer = 0
+    while os.path.exists(sciezka):
+        if _ta_sama_tresc(sciezka, tresc):
+            return sciezka
+        numer += 1
+        sciezka = os.path.join(katalog, f"{rdzen}_{numer}{rozszerzenie}")
+    return sciezka

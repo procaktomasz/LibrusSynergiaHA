@@ -104,3 +104,29 @@ def test_pobranie_przez_strone_posrednia_getfile(tmp_path):
     assert (tmp_path / "mapy.pdf").read_bytes() == b"%PDF-1.4"
     assert c.get.call_args_list[1].args[0] == "https://sandbox.example/GetFile/TOKEN123/get"
     assert w["nazwa"] == "mapy.pdf"
+
+
+def test_pobranie_nie_nadpisuje_innego_pliku(tmp_path):
+    (tmp_path / "mapy.pdf").write_bytes(b"stary plik")
+    (tmp_path / "mapy_1.pdf").write_bytes(b"inny plik")
+    w = download_attachment(
+        _client(_odp(b"%PDF-nowy", cd='attachment; filename="mapy.pdf"')), "1", "2", str(tmp_path))
+    assert (tmp_path / "mapy.pdf").read_bytes() == b"stary plik"
+    assert (tmp_path / "mapy_1.pdf").read_bytes() == b"inny plik"
+    assert (tmp_path / "mapy_2.pdf").read_bytes() == b"%PDF-nowy"
+    assert w["nazwa"] == "mapy_2.pdf"
+    assert w["sciezka"] == str(tmp_path / "mapy_2.pdf")
+
+
+def test_ponowne_pobranie_tego_samego_pliku_bez_kopii(tmp_path):
+    (tmp_path / "mapy.pdf").write_bytes(b"%PDF-1.4")
+    w = download_attachment(
+        _client(_odp(cd='attachment; filename="mapy.pdf"')), "1", "2", str(tmp_path))
+    assert w["nazwa"] == "mapy.pdf"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["mapy.pdf"]
+
+
+def test_pobranie_bez_rozszerzenia_dostaje_sufiks(tmp_path):
+    (tmp_path / "zalacznik_2").write_bytes(b"stary")
+    w = download_attachment(_client(_odp(b"nowy")), "1", "2", str(tmp_path))
+    assert w["nazwa"] == "zalacznik_2_1"
