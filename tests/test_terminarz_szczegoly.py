@@ -126,3 +126,51 @@ def test_wpis_z_dawnym_przedmiotem_nie_jest_nowym_zdarzeniem():
     coord.hass.bus.async_fire.reset_mock()
     coord._fire_schedule_events(wpisy, "Jan")  # drugi cykl: nic nowego
     coord.hass.bus.async_fire.assert_not_called()
+
+
+def test_zdarzenie_terminarza_ze_szczegolami():
+    """Zdarzenie nowego wpisu niesie rodzaj, flage sprawdzianu, nauczyciela i opis."""
+    from unittest.mock import MagicMock
+
+    client = MagicMock(spec=LibrusApiClient)
+    client.username = "u"
+    client.options = {}
+    coord = LibrusDataUpdateCoordinator(MagicMock(), client)
+    coord.hass = MagicMock()
+
+    wpisy = [
+        {
+            "data": "2026-12-09", "tytul": "Sprawdzian", "przedmiot": "matematyka",
+            "godzina": "unknown", "rodzaj": "sprawdzian", "numer_lekcji": 5,
+            "szczegoly": {"Nauczyciel": "Kowalska Anna", "Opis": "Uklady rownan"},
+            "href": "szczegoly/1",
+        },
+        {
+            "data": "2026-12-09", "tytul": "Nauczyciel: Nowak Jan", "przedmiot": "Nieobecność:",
+            "godzina": "08:00", "rodzaj": "nieobecnosc_nauczyciela", "numer_lekcji": "unknown",
+            "szczegoly": {}, "href": "szczegoly_wolne/2",
+        },
+        # Wpis bez nowych pol (np. ze starego cache) - wartosci domyslne
+        {"data": "2026-12-10", "tytul": "Kartkówka", "przedmiot": "biologia", "godzina": "unknown"},
+    ]
+    coord._fire_schedule_events(wpisy, "Jan")
+    zdarzenia = [c.args[1] for c in coord.hass.bus.async_fire.call_args_list]
+    assert len(zdarzenia) == 3
+
+    spr, nieob, kartk = zdarzenia
+    assert spr["rodzaj"] == "sprawdzian"
+    assert spr["sprawdzian"] is True
+    assert spr["numer_lekcji"] == 5
+    assert spr["nauczyciel"] == "Kowalska Anna"
+    assert spr["opis"] == "Uklady rownan"
+    assert spr["href"] == "szczegoly/1"
+    # Dotychczasowe pola bez zmian
+    assert spr["uczen"] == "Jan" and spr["tytul"] == "Sprawdzian" and spr["przedmiot"] == "matematyka"
+
+    assert nieob["rodzaj"] == "nieobecnosc_nauczyciela"
+    assert nieob["sprawdzian"] is False
+    assert nieob["nauczyciel"] == "" and nieob["opis"] == ""
+
+    assert kartk["rodzaj"] == "wydarzenie"
+    assert kartk["sprawdzian"] is True  # rozpoznany po tytule
+    assert kartk["numer_lekcji"] is None and kartk["href"] == ""

@@ -1025,6 +1025,11 @@ class LibrusDataUpdateCoordinator(DataUpdateCoordinator):
             if ev_id not in self._seen_schedule_ids:
                 self._seen_schedule_ids.add(ev_id)
                 _LOGGER.debug("Nowe zdarzenie: %s %s %s", zdarzenie["data"], zdarzenie["przedmiot"], zdarzenie["tytul"])
+                # Szczegoly wpisu (rodzaj, nauczyciel, opis) pozwalaja w automatyzacji
+                # odfiltrowac sprawdziany od dni wolnych i nieobecnosci nauczycieli.
+                szczegoly = zdarzenie.get("szczegoly")
+                if not isinstance(szczegoly, dict):
+                    szczegoly = {}
                 self.hass.bus.async_fire(
                     EVENT_NOWE_ZDARZENIE,
                     {
@@ -1033,6 +1038,12 @@ class LibrusDataUpdateCoordinator(DataUpdateCoordinator):
                         "tytul": zdarzenie["tytul"],
                         "przedmiot": zdarzenie["przedmiot"],
                         "godzina": zdarzenie["godzina"],
+                        "rodzaj": zdarzenie.get("rodzaj") or "wydarzenie",
+                        "sprawdzian": is_exam_event(zdarzenie),
+                        "numer_lekcji": zdarzenie.get("numer_lekcji"),
+                        "nauczyciel": szczegoly.get("Nauczyciel", ""),
+                        "opis": szczegoly.get("Opis", ""),
+                        "href": zdarzenie.get("href", ""),
                     },
                 )
 
