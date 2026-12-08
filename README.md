@@ -804,6 +804,7 @@ Odpowiedź `get_message` zawiera listę `attachments` (pola `id`, `nazwa`, `id_w
       - /media/librus
   ```
 * **Odpowiedź:** `path`, `name`, `size` (przy błędzie `path: null` i `error`).
+* **Nazwa pliku:** istniejący plik nie jest nadpisywany. Gdy w katalogu jest już inny plik o tej nazwie, nowy dostaje dopisek `_1`, `_2` itd. Ponowne pobranie tego samego załącznika nie tworzy kopii.
 * **Przykład:**
   ```yaml
   - action: librus_apix.get_message
@@ -879,6 +880,9 @@ MIT License - patrz [LICENSE](LICENSE)
 ---
 
 ## 📝 Historia Zmian
+
+### v3.0.12
+- 📎 **Załączniki wiadomości (PR #70 – dzięki @morbiasz)**: Usługa `get_message` zwraca listę załączników (`attachments`), a nowa usługa `librus_apix.download_attachment` zapisuje wybrany załącznik w katalogu na dysku Home Assistanta (np. do wysłania e-mailem). Katalog musi być dodany do `allowlist_external_dirs`. Istniejące pliki nie są nadpisywane.
 
 ### v3.0.11
 - ✏️ **Poprawione oceny poza średnią**: Gdy ocena została poprawiona (w Librusie para w nawiasie, np. `[1 4+]`), ocena pierwotna nie liczy się już do średniej, nawet jeśli ma „Licz do średniej: tak”. Domyślnie jest ukryta, a przy włączonej opcji „Pokazuj oceny niewliczane do średniej” widoczna z oznaczeniem `*` (np. `1*, 4+`).
