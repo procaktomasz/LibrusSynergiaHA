@@ -156,7 +156,7 @@ async def test_service_get_message_single_student(hass):
         )
         await hass.async_block_till_done()
 
-        assert response == {"content": "Treść pobranej wiadomości"}
+        assert response == {"content": "Treść pobranej wiadomości", "attachments": []}
         mock_mc.assert_called_once_with(client._client, "/wiadomosci/1")
         assert len(events) == 1
         assert events[0].data["content"] == "Treść pobranej wiadomości"
@@ -200,7 +200,7 @@ async def test_service_get_message_multi_student_by_url(hass):
             return_response=True,
         )
 
-        assert response == {"content": "Treść z konta B"}
+        assert response == {"content": "Treść z konta B", "attachments": []}
         # Upewniamy się, że wywołano klienta B, a NIE klienta A!
         mock_mc.assert_called_once_with(client_b._client, "/msg/b1")
 
@@ -236,7 +236,7 @@ async def test_service_get_message_multi_student_by_entity_id(hass):
                 return_response=True,
             )
 
-            assert response == {"content": "Treść z konta B przez entity_id"}
+            assert response == {"content": "Treść z konta B przez entity_id", "attachments": []}
             mock_mc.assert_called_once_with(client_b._client, "/msg/unknown")
 
 
@@ -324,5 +324,5 @@ async def test_63_get_message_z_liczbowym_url(hass):
             DOMAIN, "get_message", {"url": 4833629}, blocking=True, return_response=True,
         )
 
-    assert response == {"content": "Treść"}
+    assert response == {"content": "Treść", "attachments": []}
     mock_mc.assert_called_once_with(client_b._client, "4833629")

@@ -792,6 +792,35 @@ Integracja udostępnia dedykowaną usługę `librus_apix.get_message` pozwalają
 * **Działanie:** Pobiera treść wiadomości i emituje zdarzenie `librus_apix_message_read` z polami `url` oraz `content`.
 * *Uwaga:* Pobranie wiadomości za pomocą tej usługi oznacza ją jako przeczytaną w portalu Librus Synergia.
 
+### Załączniki wiadomości (`librus_apix.download_attachment`)
+
+Odpowiedź `get_message` zawiera listę `attachments` (pola `id`, `nazwa`, `id_wiadomosci`). Usługa `librus_apix.download_attachment` zapisuje wybrany załącznik w katalogu na dysku Home Assistanta, np. żeby dołączyć go do e-maila.
+
+* **Parametry:** `message_id` i `attachment_id` (z listy `attachments`), `directory` (katalog docelowy), opcjonalnie `entity_id` (sensor wiadomości ucznia przy kilku kontach).
+* **Wymaganie:** katalog musi być dozwolony w `configuration.yaml`:
+  ```yaml
+  homeassistant:
+    allowlist_external_dirs:
+      - /media/librus
+  ```
+* **Odpowiedź:** `path`, `name`, `size` (przy błędzie `path: null` i `error`).
+* **Przykład:**
+  ```yaml
+  - action: librus_apix.get_message
+    data:
+      url: "{{ state_attr('sensor.librus_[uczen]_wiadomosci', 'wiadomosci')[0].href }}"
+    response_variable: wiadomosc
+  - repeat:
+      for_each: "{{ wiadomosc.attachments }}"
+      sequence:
+        - action: librus_apix.download_attachment
+          data:
+            message_id: "{{ repeat.item.id_wiadomosci }}"
+            attachment_id: "{{ repeat.item.id }}"
+            directory: /media/librus
+          response_variable: plik
+  ```
+
 ---
 
 ## ⚙️ Optymalizacja i Bezpieczeństwo
